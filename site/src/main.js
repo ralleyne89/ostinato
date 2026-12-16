@@ -148,7 +148,7 @@ function perform(on, from) {
   cancelAnimationFrame(af); auto = on; $('#auto span').textContent = on ? 'Stop' : 'Let it play itself'; if (!on) { lenis?.start(); return; }
   run(false); let y = from ?? scrollY, last = performance.now(); if (y > yAt(46)) y = 0; const end = yAt(51), sp = yAt(1) / .74;
   if (from !== undefined || y !== scrollY) { lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y); }
-  const step = n => { if (!auto) return; const dt = Math.min(.05, (n - last) / 1000); last = n; y += sp * dt; if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y); y >= end ? perform(false) : af = requestAnimationFrame(step); }; af = requestAnimationFrame(step);
+  const step = n => { if (!auto) return; const dt = Math.min(.25, (n - last) / 1000); last = n; y += sp * dt; if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y); y >= end ? perform(false) : af = requestAnimationFrame(step); }; af = requestAnimationFrame(step);
 }
 $('#auto').onclick = () => { if (auto) return perform(false); wake(); perform(true); };
 ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, e => { if (auto && (ev === 'wheel' || !e.target.closest?.('#auto,#snd'))) perform(false); }, { passive: true }));
