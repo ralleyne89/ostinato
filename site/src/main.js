@@ -151,7 +151,7 @@ function perform(on, from) {
   const step = n => { if (!auto) return; const dt = Math.min(.05, (n - last) / 1000); last = n; y += sp * dt; if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y); y >= end ? perform(false) : af = requestAnimationFrame(step); }; af = requestAnimationFrame(step);
 }
 $('#auto').onclick = () => { if (auto) return perform(false); wake(); perform(true); };
-['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, e => { if (auto && !e.target.closest?.('#auto,#snd')) perform(false); }, { passive: true }));
+['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, e => { if (auto && (ev === 'wheel' || !e.target.closest?.('#auto,#snd'))) perform(false); }, { passive: true }));
 $('#top').onclick = () => { perform(false); go(0, { duration: 2.4 }); };
 $('#play').onclick = () => { wake(); run(!motor); };
 $('#shuf').onclick = () => { wake(); shuffle(); run(true); };
