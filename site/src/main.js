@@ -48,10 +48,10 @@ const CAMS = () => port() ? [
 ];
 
 /* ---------- labels for the exploded view ---------- */
-const PARTS = [['Lid', 'The whole tune, drawn in dots', () => [2.9, stage.n.Lid.position.y + stage.n.Box.position.y + 3.2, -2], 1], ['Cylinder', '90 pins, one per note', () => [-2.2, stage.n.Cylinder.position.y, 0], 0], ['Crank', 'Six turns to one of the cylinder', () => [5.1, stage.n.Crank.position.y, 1.3], 1], ['Comb', '20 steel teeth, G3 to A6', () => [-2.2, 1.4 + stage.n.CombBase.position.y, 2.3], 0], ['Bedplate', 'Keeps brass and steel in line', () => [3.1, .3 + stage.n.Bed.position.y, 1.5], 1], ['Box', 'Lacquer outside, felt inside', () => [-3.7, 1 + stage.n.Box.position.y, 2], 0]];
+const PARTS = [['Lid', 'The whole tune, drawn in dots', () => [2.9, stage.n.Lid.position.y + stage.n.Box.position.y + 3.2, -2], 1], ['Cylinder', '90 pins, one per note', () => [port() ? -3 : -2.2, stage.n.Cylinder.position.y, 0], 0], ['Crank', 'Six turns to one of the cylinder', () => [5.1, stage.n.Crank.position.y, 1.3], 1], ['Comb', '20 steel teeth, G3 to A6', () => [-2.2, 1.4 + stage.n.CombBase.position.y, 2.3], 0], ['Bedplate', 'Keeps brass and steel in line', () => [3.1, .3 + stage.n.Bed.position.y, 1.5], 1], ['Box', 'Lacquer outside, felt inside', () => [-3.7, 1 + stage.n.Box.position.y, 2], 0]];
 $('#labels').innerHTML = PARTS.map(([n, d, , r]) => `<li class="${r ? 'rt' : 'lf'}"><i></i><b>${n}</b><span>${d}</span></li>`).join('');
 const LI = $$('#labels li');
-function labels(o) { if (o < .01) return; const pt = port(); LI.forEach((li, i) => { const [x, y] = stage.project(...PARTS[i][2]()), r = PARTS[i][3], lw = pt ? 12 : 64, w = pt ? 80 : 232, g = pt ? 6 : 12, low = pt && i === 2; let X = r ? x + lw + g : x - lw - g - w; if (pt) X = Math.max(4, Math.min(innerWidth - w - 4, X)); li.style.transform = `translate(${X.toFixed(1)}px,${(y - (pt ? 10 : 13) + (low ? 44 : 0)).toFixed(1)}px)`; li.firstChild.style.visibility = low ? 'hidden' : ''; }); }
+function labels(o) { if (o < .01) return; const pt = port(); LI.forEach((li, i) => { const [x, y] = stage.project(...PARTS[i][2]()), r = PARTS[i][3], lw = pt ? 12 : 64, w = pt ? 80 : 232, g = pt ? 6 : 12, low = pt && i === 2; let X = r ? x + lw + g : x - lw - g - w; if (pt) X = Math.max(4, Math.min(innerWidth - w - 4, X)); li.style.transform = `translate(${X.toFixed(1)}px,${(y - (pt ? 10 : 13) + (low ? -24 : 0)).toFixed(1)}px)`; li.firstChild.style.visibility = low ? 'hidden' : ''; }); }
 
 /* ---------- master timeline, one unit per beat ---------- */
 function build() {

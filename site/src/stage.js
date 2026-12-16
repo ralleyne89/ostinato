@@ -62,7 +62,7 @@ export class Stage {
       N[o.name] = o;
       if (o.isMesh) {
         const m = o.material.name, st = /^(Box|Bed|CombBase)_/.test(o.name); o.castShadow = !/etch|felt/.test(m) && !(o.name === 'Lid_brass'); o.receiveShadow = true;
-        if (st) { aod[m] ||= Object.assign(M[m].clone(), { aoMap: ao, aoMapIntensity: m === 'felt' ? .9 : .9 }); o.material = aod[m]; } else o.material = o.name === 'Cylinder_brass' ? M.turned : M[m];
+        if (st) { aod[m] ||= Object.assign(M[m].clone(), { aoMap: ao, aoMapIntensity: m === 'felt' ? .9 : .9 }); o.material = aod[m]; } else o.material = o.name === 'Cylinder_brass' ? M.turned : /^Lid_(felt|brass)/.test(o.name) ? (this.lidM ||= []).push(Object.assign(M[m].clone(), { emissive: M[m].color.clone(), emissiveIntensity: 0 })) && this.lidM.at(-1) : M[m];
       }
     });
     this.lac = [aod.lacquer, M.lacquer]; this.rig.add(g.scene); this.home = {}; for (const k of ['Box', 'Bed', 'CombBase', 'Cylinder', 'Crank', 'Lid']) this.home[k] = N[k].position.clone();
@@ -108,6 +108,7 @@ export class Stage {
     const e = (d) => { const x = Math.min(1, Math.max(0, (s.ex * 1.3 - d) / 1)); return x * x * (3 - 2 * x); };
     N.Box.visible = s.drop < .995; N.Bed.visible = s.bed < .995; N.Box.position.y = H.Box.y - s.drop * 22 - e(0) * 2.9; N.Lid.position.y = H.Lid.y + e(.1) * 6.9; N.Lid.position.z = H.Lid.z + e(.1) * .4; N.Lid.rotation.x = -s.lid * THREE.MathUtils.degToRad(127) * (1 - e(.0) * .5);
     N.Bed.position.y = H.Bed.y - e(.25) * .9 - s.bed * 12; N.CombBase.position.y = H.CombBase.y + e(.2) * .9; N.CombBase.position.z = H.CombBase.z + e(.2) * .6; N.Cylinder.position.y = H.Cylinder.y + e(.05) * 2.9; N.Crank.position.x = H.Crank.x + e(.15) * 1.0; N.Crank.position.y = H.Crank.y + e(.15) * 2.9;
+    for (const m of this.lidM) m.emissiveIntensity = s.ex * (m.metalness ? .75 : .3);
     this.floor.material.opacity = .34 * s.floor;
     const dir = this.dir || 1;
     for (let t = 0; t < 20; t++) { const k = this.teeth[t]; k.t += dt; k.lift = 0; }
