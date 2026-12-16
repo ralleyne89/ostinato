@@ -15,13 +15,16 @@ export async function enable() {
       bus = ctx.createGain(); bus.gain.value = .9; bus.connect(comp);
       const rv = ctx.createConvolver(); rv.buffer = ir(2.4, 2.6); const wet = ctx.createGain(); wet.gain.value = .5; bus.connect(rv); rv.connect(wet); wet.connect(comp);
     }
-    sound.on = true; await ctx.resume();
+    await ctx.resume(); sound.on = true;
   } catch (e) { sound.on = false; }
   return sound.on;
 }
+/* phones interrupt audio on a call, a lock or a tab switch: pick it up again */
+export const revive = () => { if (sound.on && ctx && ctx.state !== 'running') ctx.resume().catch(() => { }); };
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) revive(); });
 export function disable() { sound.on = false; ctx?.suspend(); }
 export function pluck(t, vel = 1, delay = 0) {
-  if (!sound.on || !ctx || ctx.state !== 'running' || voices > 26) return;
+  if (!sound.on || !ctx || voices > 26) return; if (ctx.state !== 'running') { revive(); return; }
   const f = FREQ[t], now = ctx.currentTime + .004 + delay, low = 1 - t / 19, g = ctx.createGain(), pan = ctx.createStereoPanner?.();
   const dur = 1.1 + low * 2.1; voices++;
   const out = pan || g; if (pan) { pan.pan.value = (t / 19 - .5) * .9; g.connect(pan); } out.connect(bus);

@@ -20,7 +20,7 @@ export class FitWord {
   a(i, w) { const x = Math.min(3.999, Math.max(0, (w - 50) / 25)), k = x | 0; return this.adv[i][k] + (this.adv[i][k + 1] - this.adv[i][k]) * (x - k); }
   total(b) { let t = this.spaces * .22; for (let i = 0; i < this.lt.length; i++) t += this.a(i, this.w(i, b)); return t; }
   w(i, b) { return Math.min(150, Math.max(50, b + this.e[i] * 95)); }
-  resize() { if (!this.adv) return; const e = this.e; this.e = e.map(() => 0); this.W = this.el.clientWidth; this.fs = Math.min(this.max === Infinity ? 1e4 : this.max * innerHeight, this.W / this.total(this.base)); this.e = e; this.el.style.fontSize = this.fs + 'px'; this.hot = true; this.draw(); }
+  resize() { if (!this.adv) return; const e = this.e; this.e = e.map(() => 0); this.W = this.el.clientWidth; this.fs = Math.min(innerWidth > innerHeight ? .46 * innerHeight : 1e4, this.W / this.total(this.base)); this.e = e; this.el.style.fontSize = this.fs + 'px'; this.hot = true; this.draw(); }
   hit(k, amt = 1) { const i = k % this.lt.length; this.v[i] += 9 * amt; this.hot = true; }
   tick(dt) {
     if (!this.hot || !this.adv) return; let live = false; const h = Math.min(dt, .033);

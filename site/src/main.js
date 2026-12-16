@@ -2,7 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { tune, setPins, SATIE, ROWS, COLS, STEPS, TEETH } from './tune.js';
-import { enable, disable, pluck, sound } from './audio.js';
+import { enable, disable, pluck, revive, sound } from './audio.js';
 import { FitWord } from './type.js';
 import { Stage } from './stage.js';
 gsap.registerPlugin(ScrollTrigger);
@@ -12,6 +12,7 @@ const END = 62; // timeline units: 48 beats, then the composer, then the close
 try { history.scrollRestoration = 'manual'; } catch (e) { }
 let stage; try { stage = new Stage($('#gl'), coarse || innerWidth < 800); } catch (e) { $('#pct').textContent = 'This page needs WebGL'; throw e; }
 const words = Object.fromEntries($$('.word').map(w => [w.classList[1].slice(2), $$('.fit', w).map(f => new FitWord(f, { base: w.classList.contains('w-hero2') ? 92 : 76, max: innerWidth > innerHeight ? .46 : Infinity }))]));
+const one1 = () => port() && innerWidth / innerHeight > .53, hero = () => port() && !one1() ? '.w-hero2' : '.w-hero';
 const port = () => innerWidth <= innerHeight;
 let hold = null, lenis = null, tl = null, pos = 0, target = 0, tu = 0, motor = null, auto = false, shown = null;
 
@@ -24,8 +25,10 @@ function field(t) {
   const cur = FIELDS[i], w = i ? Math.min(1, (t - cur[0]) / WIPE) : 1, prev = FIELDS[Math.max(0, i - 1)], key = i + ':' + w.toFixed(4); if (key === fk) return; fk = key;
   const ink = w > .42 ? cur[2] : prev[2], col = w > .42 ? cur[1] : prev[1]; bg.style.background = w < 1 ? prev[1] : cur[1]; bg2.style.background = cur[1];
   const e = w * w * (3 - 2 * w), R = Math.hypot(innerWidth, innerHeight) * .86; bg2.style.clipPath = w < 1 ? `circle(${e * R}px at ${cur[3][0] * 100}% ${cur[3][1] * 100}%)` : 'circle(0)';
-  root.style.setProperty('--ink', ink); root.style.setProperty('--field', col); stage.tone.wall.set(lerpC(prev[1], cur[1], e)); ROLL.ink = ink;
-  document.body.dataset.field = i;
+  const r = w < 1 ? e * R : 1e9, cx = cur[3][0] * innerWidth, cy = cur[3][1] * innerHeight, side = (x, y) => r > Math.hypot(Math.max(x - cx, cx - x), y - cy) ? cur[2] : prev[2];
+  $('header').style.setProperty('--ink', side(40, 36)); const ri = side(innerWidth * .12, innerHeight - 36); $('.roll').style.color = ri;
+  root.style.setProperty('--ink', ink); root.style.setProperty('--field', col); stage.tone.wall.set(lerpC(prev[1], cur[1], e)); ROLL.ink = ri;
+  document.body.dataset.field = w > .5 ? i : i - 1;
 }
 const ROLL = { ink: '#fff1e6' };
 
@@ -47,6 +50,22 @@ const CAMS = () => port() ? [
   K(46, [-5, 8.8, 26], [.4, 2.4, 0], 23, { sx: .07, sy: .12 }), K(50, [-5.5, 8.6, 17], [.6, 1.9, 0], 30, { sx: -.23, sy: .05 }), K(56.5, [-4.6, 8.6, 17], [.6, 1.9, 0], 30, { sx: -.23, sy: .05 }), K(60.5, [-4, 7.8, 34], [.4, 1.4, 0], 23, { sy: .01 }), K(62, [-4, 7.8, 34], [.4, 1.4, 0], 23, { sy: .01 })
 ];
 
+/* fit an object (H by W model units, centred dy above the look-at point) into the gap between two lines of real text */
+const box = s => $(s).getBoundingClientRect();
+function fit(cams, at, y0, y1, H, W, dy = 0, room = .97) {
+  const h = h0, w = w0; for (const c of cams) if (at.includes(c.t)) { const v = c.v, k = Math.tan(v.fov * Math.PI / 360), ppu = Math.min((y1 - y0) / H, w * room / W), D = h / (2 * k * ppu), d = [v.px - v.tx, v.py - v.ty, v.pz - v.tz], n = Math.hypot(...d); v.px = v.tx + d[0] / n * D; v.py = v.ty + d[1] / n * D; v.pz = v.tz + d[2] / n * D; v.sy = ((y0 + y1) / 2 + dy * ppu) / h - .5; }
+}
+function fitAll(cams) {
+  const H = h0, hw = hero(), low = s => box(s).bottom, foot = H - 84;
+  if (port()) {
+    const wb = low(hw), hb = box('.hero .lede').top; fit(cams, [0], wb - 10, hb - 6, 9, 9.5, .6, 1);
+    fit(cams, [8.5, 12], low('.w-pins') + 8, box('.pins h2').top - 16, 3.6, 7.9); fit(cams, [18.2, 21.6], low('.w-teeth') + 8, box('.teeth h2').top - 16, 3.4, 6.1);
+    fit(cams, [28.5, 32.2], box('.parts h2').bottom + 12, foot, 16.6, 12.6, .3); fit(cams, [45.6, 47.2], low('.w-turn') - 4, box('.turn h2').top - 8, 9, 9.5, .6, 1);
+    const m = box('.make .mh').top - 6; const tight = m < 170; document.body.classList.toggle('tight', tight); if (tight) cams.forEach(c => { if (c.t === 50 || c.t === 56.5) c.v.sx = -.15; }); fit(cams, [50, 56.5], tight ? 4 : 58, m, 3.1, 7.2, 0, tight ? .68 : .97);
+  } else fit(cams, [28.5, 32.2], 10, H - 70, 16.6, 22, .3);
+  const ep = box('.end p').top - 12; fit(cams, [60.5, 62], port() ? low(hw) + 8 : Math.min(low(hw) + 8, ep - H * .36), ep, port() ? 5.8 : 5.6, 9.6, port() ? .3 : .3, 1);
+}
+
 /* ---------- labels for the exploded view ---------- */
 const PARTS = [['Lid', 'The whole tune, drawn in dots', () => [2.9, stage.n.Lid.position.y + stage.n.Box.position.y + 3.2, -2], 1], ['Cylinder', '90 pins, one per note', () => [port() ? -3 : -2.2, stage.n.Cylinder.position.y, 0], 0], ['Crank', 'Six turns to one of the cylinder', () => [5.1, stage.n.Crank.position.y, 1.3], 1], ['Comb', '20 steel teeth, G3 to A6', () => [-2.2, 1.4 + stage.n.CombBase.position.y, 2.3], 0], ['Bedplate', 'Keeps brass and steel in line', () => [3.1, .3 + stage.n.Bed.position.y, 1.5], 1], ['Box', 'Lacquer outside, felt inside', () => [-3.7, 1 + stage.n.Box.position.y, 2], 0]];
 $('#labels').innerHTML = PARTS.map(([n, d, , r]) => `<li class="${r ? 'rt' : 'lf'}"><i></i><b>${n}</b><span>${d}</span></li>`).join('');
@@ -57,7 +76,7 @@ function labels(o) { if (o < .01) return; const pt = port(); LI.forEach((li, i) 
 function build() {
   const was = tl?.time() || 0; tl?.kill(); const P = port(), t = tl = gsap.timeline({ paused: true, defaults: { ease: 'power1.inOut' } }), v = stage.view, s = stage.s; Object.assign(s, { drop: 0, floor: 1, ex: 0, night: 0, bed: 0 });
   gsap.set($$('.p,.word,.p *,.fit b').filter(e => !e.closest('#labels,#grid')), { clearProps: 'opacity,visibility,transform' });
-  const cams = CAMS(); Object.assign(v, cams[0].v); for (let i = 1; i < cams.length; i++) t.fromTo(v, { ...cams[i - 1].v }, { ...cams[i].v, duration: cams[i].t - cams[i - 1].t, ease: i === 1 ? 'power1.in' : 'sine.inOut', immediateRender: false }, cams[i - 1].t);
+  const cams = CAMS(); fitAll(cams); Object.assign(v, cams[0].v); for (let i = 1; i < cams.length; i++) t.fromTo(v, { ...cams[i - 1].v }, { ...cams[i].v, duration: cams[i].t - cams[i - 1].t, ease: i === 1 ? 'power1.in' : 'sine.inOut', immediateRender: false }, cams[i - 1].t);
   t.fromTo(s, { drop: 0, floor: 1 }, { drop: 1, duration: 2.6, ease: 'power2.in', immediateRender: false }, 5).to(s, { floor: 0, duration: 1.2 }, 5).to(s, { bed: 1, duration: 2.2, ease: 'power2.in' }, 5.6).to(s, { bed: 0, duration: 2.4, ease: 'power2.out' }, 24.6)
     .to(s, { drop: 0, duration: 2.6, ease: 'power2.out' }, 24.4).fromTo(s, { ex: 0 }, { ex: 1, duration: 3.2, ease: 'power2.inOut', immediateRender: false }, 24.6)
     .to(s, { ex: 0, duration: 2, ease: 'power2.inOut' }, 32.3).to(s, { drop: 1, duration: 2, ease: 'power2.in' }, 32.1).fromTo(s, { night: 0 }, { night: 1, duration: 1.6, immediateRender: false }, 33.4).to(s, { bed: 1, duration: 1.6 }, 33.2)
@@ -65,7 +84,7 @@ function build() {
     .fromTo(s, { lid: 1 }, { lid: 0, duration: 2.8, ease: 'power2.inOut', immediateRender: false }, 57.6);
   if (P) t.to(s, { drop: 1, bed: 1, floor: 0, duration: 1.7, ease: 'power2.in' }, 47.6).to(s, { drop: 0, bed: 0, floor: 1, duration: 2, ease: 'power3.out' }, 56.6);
   const word = (sel, a, b, first) => { const el = $(sel), L = $$('b', el); t.set(el, { visibility: 'visible' }, first ? 0 : a); if (!first) t.fromTo(L, { yPercent: 108 }, { yPercent: 0, duration: 1, stagger: .1, ease: 'power3.out', immediateRender: false }, a); if (b < END) { t.to(L, { yPercent: -108, duration: .9, stagger: .07, ease: 'power3.in' }, b); t.set(el, { visibility: 'hidden' }, b + 1.8); } };
-  const h = P ? '.w-hero2' : '.w-hero'; word(h, 0, 4.4, true); word('.w-pins', 7.6, 14.2); word('.w-teeth', 16.7, 23); word('.w-turn', 43.2, 47);
+  const h = hero(); word(h, 0, 4.4, true); word('.w-pins', 7.6, 14.2); word('.w-teeth', 16.7, 23); word('.w-turn', 43.2, 47);
   const wt = $(h); t.set(wt, { visibility: 'visible' }, 58); t.fromTo($$('b', wt), { yPercent: 108 }, { yPercent: 0, duration: 1.2, stagger: .12, ease: 'power3.out', immediateRender: false }, 58.2);
   const panel = (sel, a, b, first) => { const el = $(sel), c = [...el.children].filter(x => x.id !== 'labels' && !x.classList.contains('do') || x.classList.contains('do')); const kids = [...el.children].filter(x => x.id !== 'labels');
     t.set(el, { visibility: 'visible' }, first ? 0 : a); if (!first) t.fromTo(kids, { y: 48, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .16, ease: 'power3.out', immediateRender: false }, a); if (b < END) { t.to(kids, { y: -40, opacity: 0, duration: .8, stagger: .06, ease: 'power2.in' }, b); t.set(el, { visibility: 'hidden' }, b + 1.05); } };
@@ -83,7 +102,7 @@ function bump(ts, vel = 1) { if (calm) return; for (const n in words) for (const
 function advance(to) {
   if (to === pos) return; const dir = to > pos ? 1 : -1; stage.dir = dir; const a = dir > 0 ? Math.floor(pos) + 1 : Math.ceil(pos) - 1, b = dir > 0 ? Math.floor(to) : Math.ceil(to); const n = (b - a) * dir + 1;
   if (n > 0 && n <= 14) for (let k = 0; k < n; k++) strike(a + k * dir, dir, k * .045, n > 4 ? .5 : 1); else if (n > 14) { for (let k = 0; k < n; k++) for (const { i } of tune.bySteps[(((a + k * dir) % STEPS) + STEPS) % STEPS]) stage.lit[i] = 1; }
-  pos = to;
+  pos = to; if (!motor && hold === null) for (let i = 0; i < tune.pins.length; i++) stage.lit[i] = tune.pins[i][0] <= pos ? 1 : 0;
 }
 
 /* ---------- piano roll along the foot of the page ---------- */
@@ -102,12 +121,13 @@ function roll() {
 /* ---------- composer ---------- */
 const grid = $('#grid'), cells = []; let mine = new Set();
 const PRE = ['0,11', '0,4', '1,7', '2,6', '3,8', '3,2', '4,6', '5,4', '6,10', '6,1', '7,7', '8,5', '9,8', '9,3', '10,6', '11,4']; // a small waltz to start from
-grid.innerHTML = ROWS.map((t, r) => `<div role="row">${Array.from({ length: COLS }, (_, c) => `<button role="gridcell" tabindex="${r + c ? -1 : 0}" aria-pressed="false" data-r="${r}" data-c="${c}" aria-label="${TEETH[t].replace('#', ' sharp ')}, beat ${c + 1}"></button>`).join('')}</div>`).join('');
+grid.innerHTML = ROWS.map((t, r) => `<div class="row">${Array.from({ length: COLS }, (_, c) => `<button tabindex="${r + c ? -1 : 0}" aria-pressed="false" data-r="${r}" data-c="${c}" aria-label="${TEETH[t].replace('#', ' sharp ')}, beat ${c + 1}"></button>`).join('')}</div>`).join('');
 $$('button', grid).forEach(b => (cells[b.dataset.r] ||= [])[b.dataset.c] = b);
 const minePins = () => { const p = []; for (const k of mine) { const [c, r] = k.split(',').map(Number); for (let q = 0; q < 4; q++) p.push([c + q * 12, ROWS[r]]); } return p; };
-function relabel() { $$('.w-pins .fit').forEach((f, i) => words.pins[i].set(`${tune.pins.length} PINS`)); $('.pins p').textContent = tune.own ? MINE : HIS; $('#labels li:nth-child(2) span').textContent = `${tune.pins.length} pins, one per note`; $('#satie').hidden = !tune.own; build(); }
+let dirty = false;
+function relabel() { dirty = false; $$('.w-pins .fit').forEach((f, i) => words.pins[i].set(`${tune.pins.length} PINS`)); $('.pins p').textContent = tune.own ? MINE : HIS; $('#labels li:nth-child(2) span').textContent = `${tune.pins.length} pins, one per note`; $('#satie').hidden = !tune.own; build(); }
 const HIS = $('.pins p').textContent, MINE = 'The cylinder holds the tune: where a pin sits along the brass sets the pitch, how far round it sits sets the time. You set every pin on this one.';
-function commit() { setPins(minePins(), true); stage.setPins(); $('#satie').hidden = false; }
+function commit() { setPins(minePins(), true); stage.setPins(); $('#satie').hidden = false; dirty = true; }
 const paint = () => cells.forEach((row, r) => row.forEach((b, c) => b.setAttribute('aria-pressed', mine.has(c + ',' + r))));
 function toggle(b) { const k = b.dataset.c + ',' + b.dataset.r, on = !mine.has(k); on ? mine.add(k) : mine.delete(k); b.setAttribute('aria-pressed', on); commit(); if (on) { const t = ROWS[b.dataset.r]; wake().then(() => { pluck(t); stage.pluck(t); }); if (!calm) gsap.fromTo(b, { scale: .5 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)', clearProps: 'transform' }); } }
 grid.addEventListener('click', e => { const b = e.target.closest('button'); if (b) toggle(b); });
@@ -118,7 +138,7 @@ let nowC = -1; function playhead(c) { if (c === nowC) return; cells.forEach(r =>
 function run(on) { if (on && !motor) { if (!tune.own) { commit(); } motor = { p: Math.floor(pos) }; hold = null; } else if (!on && motor) { hold = motor.p; motor = null; playhead(-1); } $('#play').classList.toggle('on', !!motor); $('#play span').textContent = motor ? 'Stop' : 'Play'; }
 
 /* ---------- controls ---------- */
-async function wake() { if (!sound.on) { await enable(); } snd(); }
+async function wake() { if (!sound.on) await enable(); else revive(); snd(); }
 function snd() { $('#snd').setAttribute('aria-pressed', sound.on); $('#snd span').textContent = sound.on ? 'Sound on' : 'Sound off'; }
 $('#snd').onclick = async () => { sound.on ? disable() : await enable(); snd(); if (sound.on) [2, 9, 11, 14].forEach((t, i) => pluck(t, .8, i * .09)); };
 const maxY = () => root.scrollHeight - innerHeight, yAt = u => maxY() * u / END;
@@ -144,7 +164,7 @@ const resetLit = () => { hold = null; stage.lit.fill(0); pos = target = 0; };
 let lt = -1; addEventListener('pointermove', e => {
   stage.ptr.x = e.pointerType === 'mouse' && !calm ? e.clientX / innerWidth * 2 - 1 : 0; stage.ptr.y = e.pointerType === 'mouse' && !calm ? -(e.clientY / innerHeight * 2 - 1) : 0; strum(e);
 }, { passive: true });
-addEventListener('pointerdown', e => { lt = -1; if (strumming() && !e.target.closest('button')) { if (stage.toothAt(e.clientX, e.clientY) >= 0) wake().then(() => strum(e)); } }); addEventListener('pointerup', () => lt = -1);
+addEventListener('pointerdown', e => { lt = -1; if (strumming() && !e.target.closest('button')) { if (stage.toothAt(e.clientX, e.clientY) >= 0) wake().then(() => strum(e)); } }); ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => lt = -1));
 const strumming = () => stage.n?.CombBase && (tu > 15.5 && tu < 24.2 || tu > 35 && tu < 42);
 function strum(e) { if (!strumming()) { lt = -1; return; } const t = stage.toothAt(e.clientX, e.clientY); document.body.style.cursor = t >= 0 ? 'grab' : ''; if (t >= 0 && t !== lt) { if (lt >= 0) for (let k = lt; k !== t; k += Math.sign(t - lt)) one(k + Math.sign(t - lt)); else one(t); } lt = t; }
 const one = t => { pluck(t, .75); stage.pluck(t, -1, .9); bump([t], .7); };
@@ -152,11 +172,11 @@ const one = t => { pluck(t, .75); stage.pluck(t, -1, .9); bump([t], .7); };
 /* ---------- frame ---------- */
 let lastT = 0, slow = 0, frames = 0, dprNow = 1, w0 = 0, h0 = 0;
 function size(force) {
-  const w = innerWidth, h = Math.round($('#gl').getBoundingClientRect().height) || innerHeight; if (!force && w === w0 && Math.abs(h - h0) < 2) return; const flip = (w0 <= h0) !== (w <= h) || force; w0 = w; h0 = h;
-  dprNow = Math.min(devicePixelRatio || 1, stage.low ? 2 : 1.75); stage.resize(w, h, dprNow); if (flip) build(); for (const n in words) words[n].forEach(x => x.resize()); fk = '';
+  const w = innerWidth, h = Math.round($('#gl').getBoundingClientRect().height) || innerHeight; if (!force && w === w0 && Math.abs(h - h0) < 2) return; w0 = w; h0 = h;
+  dprNow = Math.min(devicePixelRatio || 1, stage.low ? 2 : 1.75); stage.resize(w, h, dprNow); stage.low = coarse || Math.min(w, h) < 600; document.body.classList.toggle('one', one1()); for (const n in words) words[n].forEach(x => x.resize()); build(); fk = '';
 }
 function frame(now, dt) {
-  tl.time(tu); field(tu); target = Math.min(48, tu);
+  if (dirty && tu < 48.9) relabel(); tl.time(tu); field(tu); target = Math.min(48, tu);
   if (motor) { motor.p += dt / .34; advance(motor.p); playhead(((Math.floor(pos) % 12) + 12) % 12); if (tu < 49 || tu > 57.4) run(false); }
   else if (hold !== null) { if (tu < 49 || tu > 57.4) { hold = null; pos = target; } }
   else advance(Math.abs(target - pos) < .002 ? target : pos + (target - pos) * (1 - Math.exp(-dt * (calm ? 60 : 16))));
@@ -176,7 +196,7 @@ async function start() {
   if (test) { stage.s.lid = 1; $('#load').remove(); window.__o = { seek(u, d = .016) { tu = u; pos = target = Math.min(48, u); for (let i = 0; i < stage.lit.length && i < tune.pins.length; i++) stage.lit[i] = tune.pins[i][0] <= pos ? 1 : 0; tl.time(u); fk = ''; frame(3, d); }, stage, words, tune, get pos() { return pos; }, get motor() { return motor; }, get auto() { return auto; } }; window.__o.seek(0); return; }
   frame(0, .016); lastT = performance.now(); requestAnimationFrame(loop);
   const s = stage.s; if (calm) { s.lid = 1; $('#load').remove(); return; }
-  const hw = port() ? '.w-hero2' : '.w-hero';
+  const hw = hero();
   gsap.timeline({ onComplete: () => $('#load').remove() }).to('.ring', { scale: .6, opacity: 0, duration: .5, ease: 'power3.in' }).to('#load', { clipPath: 'circle(0% at 50% 68%)', duration: 0 }, '<.45')
     .from(hw + ' b', { yPercent: 108, duration: 1.1, stagger: .06, ease: 'power4.out' }, '<').to(s, { lid: 1, duration: 2.2, ease: 'back.out(1.1)' }, '<.35').from('h1 .ln>span', { yPercent: 110, duration: 1, stagger: .09, ease: 'power4.out' }, '<.5').from('.hero .r>*', { y: 28, opacity: 0, duration: 1, stagger: .12, ease: 'power3.out' }, '<.2').from('.roll', { opacity: 0, duration: 1 }, '<');
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import model from './box.glb?inline';
+import model, { ao as aoURL } from './model.js';
 import { tune, STEPS } from './tune.js';
 const A = Math.PI * 2 / STEPS, X0 = -1.9, SP = .2, V = (a) => new THREE.Vector3(...a), UP = V([0, 1, 0]);
 const C = (h) => new THREE.Color(h);
@@ -44,9 +44,9 @@ export class Stage {
     this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
   }
   async load(base, onp) {
-    onp(.3); await new Promise(r => setTimeout(r, 30)); const bin = atob(model.slice(model.indexOf(',') + 1)), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); const buf = u8.buffer; onp(.6);
+    onp(.3); await new Promise(r => setTimeout(r, 30)); const bin = atob(model), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); const buf = u8.buffer; onp(.6);
     const g = await new GLTFLoader().parseAsync(buf, '');
-    const ao = await new THREE.TextureLoader().loadAsync(base + 'ao.webp'); ao.flipY = false; ao.channel = 0;
+    const ao = await new THREE.TextureLoader().loadAsync(aoURL); ao.flipY = false; ao.channel = 0;
     const S = (o) => new THREE.MeshStandardMaterial(o), M = this.M = {
       brass: S({ color: '#f0b04c', metalness: 1, roughness: .2 }), satin: S({ color: '#e3a552', metalness: 1, roughness: .4 }), steel: S({ color: '#dfe2e6', metalness: 1, roughness: .2 }),
       blued: S({ color: '#3157b8', metalness: 1, roughness: .2 }), lacquer: new THREE.MeshPhysicalMaterial({ color: '#d92a0d', roughness: .38, clearcoat: 1, clearcoatRoughness: .06 }), felt: S({ color: '#f4c3b2', roughness: .95 }),
