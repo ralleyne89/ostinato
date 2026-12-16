@@ -1,0 +1,2 @@
+export default { base: './', build: { assetsInlineLimit: 60000, modulePreload: false, chunkSizeWarningLimit: 2000, rollupOptions: { output: { format: 'iife', entryFileNames: 'app.js', assetFileNames: 'style[extname]' } } },
+  plugins: [{ name: 'classic', enforce: 'post', transformIndexHtml: { order: 'post', handler: h => { const s = '<script type="module" crossorigin src="./app.js"></script>'; if (!h.includes(s)) throw Error('script tag moved'); return h.replace(s, '').replace(' crossorigin', '').replace('</body>', '<script src="./app.js"></script>\n</body>'); } } }] }
