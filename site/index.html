@@ -19,6 +19,7 @@
   <div class="word w-turn"><div class="fit" data-word="1 TURN"></div></div>
 </div>
 <canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="film" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
 
 <header>
@@ -36,13 +37,14 @@
   <section class="p teeth" data-at="18"><h2>Every tooth is tuned</h2><p>Long teeth ring low, short ones ring high. Each pin lifts its tooth and lets go.</p><p class="do"><span class="fine">Sweep your pointer across the comb to strum it.</span><span class="coarse">Drag your finger sideways across the comb to strum it.</span></p></section>
   <section class="p parts" data-at="28"><h2>Six parts, one song</h2><ul id="labels"></ul></section>
   <section class="p night" data-at="37"><h2>After dark, it keeps the lights on</h2><p>Every note you have played so far is a lit window. Keep turning and the rest of the city comes on.</p></section>
+  <section class="p harbor" data-at="41"><h2>And there it is</h2></section>
   <section class="p turn" data-at="46"><h2>That was the whole song</h2><p>Forty-eight beats, once around. Now the pins are yours.</p></section>
   <section class="p make" data-at="53">
     <div class="mh"><h2>Write your own</h2><p>Tap a square to set a pin. Twelve beats, repeated four times around the cylinder: an ostinato.</p></div>
     <div class="grid" id="grid" role="group" aria-label="Pins, 12 notes by 12 beats. Arrow keys move between squares."></div>
     <div class="bar"><button class="cta" id="play"><span>Play</span><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pl" d="M4 2.500 13 8l-9 5.500z"/><path class="st" d="M3.500 3.500h9v9h-9z"/></svg></button><button class="gh" id="shuf">Shuffle</button><button class="gh" id="clr">Clear</button><button class="gh" id="whole">Play it through the whole page</button></div>
   </section>
-  <section class="p end" data-at="61"><p>Modelled in Blender, drawn live with Three.js, moved by GSAP and Lenis. The sound is synthesised in your browser, tooth by tooth.</p><div class="bar"><button class="cta" id="again"><span>Wind it again</span></button><button class="gh" id="satie" hidden>Bring Satie back</button></div></section>
+  <section class="p end" data-at="61"><p>Modelled in Blender, drawn live with Three.js, moved by GSAP and Lenis. The harbour is a Higgsfield film. The sound is synthesised in your browser, tooth by tooth.</p><div class="bar"><button class="cta" id="again"><span>Wind it again</span></button><button class="gh" id="satie" hidden>Bring Satie back</button></div></section>
 </main>
 <div class="roll" aria-hidden="true"><canvas id="roll"></canvas><span id="beat">Beat 0 of 48</span></div>
 <div class="load" id="load" role="status"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><circle class="pr" cx="60" cy="60" r="54" pathLength="1"/></svg><span id="pct">Winding</span></div></div>

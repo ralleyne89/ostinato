@@ -5,6 +5,7 @@ import { tune, setPins, SATIE, ROWS, COLS, STEPS, TEETH } from './tune.js';
 import { enable, disable, pluck, revive, sound } from './audio.js';
 import { FitWord } from './type.js';
 import { Stage } from './stage.js';
+import { Film } from './film.js';
 gsap.registerPlugin(ScrollTrigger);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)').matches, test = /[?&]test/.test(location.search);
@@ -14,10 +15,11 @@ let stage; try { stage = new Stage($('#gl'), coarse || innerWidth < 800); } catc
 const words = Object.fromEntries($$('.word').map(w => [w.classList[1].slice(2), $$('.fit', w).map(f => new FitWord(f, { base: w.classList.contains('w-hero2') ? 92 : 76, max: innerWidth > innerHeight ? .46 : Infinity }))]));
 const one1 = () => port() && innerWidth / innerHeight > .53, hero = () => port() && !one1() ? '.w-hero2' : '.w-hero';
 const port = () => innerWidth <= innerHeight;
-let hold = null, lenis = null, tl = null, pos = 0, target = 0, tu = 0, motor = null, auto = false, shown = null;
+const film = new Film($('#film'));
+let hole = null, hold = null, lenis = null, tl = null, pos = 0, target = 0, tu = 0, motor = null, auto = false, shown = null;
 
 /* ---------- colour fields: a circle of the next colour opens from the mechanism (Mint Tin's wipe, scrubbed) ---------- */
-const FIELDS = [[0, '#cf2409', '#fff1e6', [.5, .68]], [7, '#a9c8ec', '#101c3a', [.5, .55]], [16, '#f5b3c2', '#3b0819', [.4, .6]], [25, '#0e3f34', '#f3ead2', [.5, .5]], [33.5, '#090f33', '#dfe7ff', [.5, .62]], [42.5, '#ffc32e', '#3a1100', [.5, .6]], [57, '#cf2409', '#fff1e6', [.5, .62]]];
+const FIELDS = [[0, '#cf2409', '#fff1e6', [.5, .68]], [7, '#a9c8ec', '#101c3a', [.5, .55]], [16, '#f5b3c2', '#3b0819', [.4, .6]], [25, '#0e3f34', '#f3ead2', [.5, .5]], [33.5, '#090f33', '#dfe7ff', [.5, .62]], [43.4, '#ffc32e', '#3a1100', [.5, .6]], [57, '#cf2409', '#fff1e6', [.5, .62]]];
 const WIPE = 1.5, lerpC = gsap.utils.interpolate, bg = $('.bg'), bg2 = $('.bg2');
 let fk = '';
 function field(t) {
@@ -25,6 +27,7 @@ function field(t) {
   const cur = FIELDS[i], w = i ? Math.min(1, (t - cur[0]) / WIPE) : 1, prev = FIELDS[Math.max(0, i - 1)], key = i + ':' + w.toFixed(4); if (key === fk) return; fk = key;
   const ink = w > .42 ? cur[2] : prev[2], col = w > .42 ? cur[1] : prev[1]; bg.style.background = w < 1 ? prev[1] : cur[1]; bg2.style.background = cur[1];
   const e = w * w * (3 - 2 * w), R = Math.hypot(innerWidth, innerHeight) * .86; bg2.style.clipPath = w < 1 ? `circle(${e * R}px at ${cur[3][0] * 100}% ${cur[3][1] * 100}%)` : 'circle(0)';
+  hole = i === 5 && w < 1 ? { r: e * R, x: cur[3][0] * innerWidth, y: cur[3][1] * innerHeight } : i > 5 || (i === 5 && w >= 1) ? { r: 1e5, x: 0, y: 0 } : null;
   const r = w < 1 ? e * R : 1e9, cx = cur[3][0] * innerWidth, cy = cur[3][1] * innerHeight, side = (x, y) => r > Math.hypot(Math.max(x - cx, cx - x), y - cy) ? cur[2] : prev[2];
   $('header').style.setProperty('--ink', side(40, 36)); const ri = side(innerWidth * .12, innerHeight - 36); $('.roll').style.color = ri;
   root.style.setProperty('--ink', ink); root.style.setProperty('--field', col); stage.tone.wall.set(lerpC(prev[1], cur[1], e)); ROLL.ink = ri;
@@ -39,14 +42,14 @@ const CAMS = () => port() ? [
   K(8.5, [-7, 9.5, 23], [.5, 1.3, .3], 33, { sy: -.04 }), K(12, [-3.5, 8.5, 23.5], [.5, 1.3, .3], 33, { sy: -.04 }), K(15.2, [4.2, 5.2, 10], [.4, 1.2, .5], 33, { ap: .014, fz: 1 }),
   K(18.2, [-4.2, 8, 17.5], [.35, 1.2, 1], 33, { sy: -.06 }), K(21.6, [-2, 7.6, 17.5], [.25, 1.2, 1], 33, { sy: -.06 }), K(24.6, [1.2, 4.2, 7.6], [.1, 1.2, 1.1], 34, { ap: .022, fz: 1.3 }),
   K(28.5, [-13, 13.5, 52], [.7, 3.7, 0], 27, { sy: .015 }), K(32.2, [-8, 12.5, 53], [.7, 3.7, 0], 27, { sy: .015 }),
-  K(36, [-1.1, 2.22, 4.6], [.05, 1.75, -1], 52, { sy: .02, ap: .02, fz: .6 }), K(41.5, [.9, 1.98, 3.4], [.1, 1.8, -1], 56, { sy: .02, ap: .02, fz: .4 }),
+  K(36, [-1.1, 2.22, 4.6], [.05, 1.75, -1], 52, { sy: .02, ap: .02, fz: .6 }), K(38.6, [.9, 1.98, 3.4], [.1, 1.8, -1], 56, { sy: .02, ap: .02, fz: .4 }), K(42.6, [.9, 1.98, 3.4], [.1, 1.8, -1], 56, { sy: .02, ap: .02, fz: .4 }),
   K(45.6, [-5, 13, 43], [.75, 2.6, 0], 25, { sy: .02 }), K(47.2, [-5, 13, 43], [.75, 2.6, 0], 25, { sy: .02 }), K(50, [-5, 9.5, 22], [.6, 1.3, .3], 33, { sy: -.315 }), K(56.5, [-4, 9.5, 22], [.6, 1.3, .3], 33, { sy: -.315 }), K(60.5, [-5, 11, 44], [.7, 1.4, 0], 25, { sy: .07 }), K(62, [-5, 11, 44], [.7, 1.4, 0], 25, { sy: .07 })
 ] : [
   K(0, [-4.5, 9.2, 29.5], [.45, 2.5, 0], 23, { sx: -.022, sy: .105 }), K(5, [-3, 7.2, 17], [.2, 1.6, 0], 25, { sy: .05 }),
   K(8.5, [-4.6, 5.4, 11.4], [.3, 1.3, .2], 28, { sx: .13, sy: .1 }), K(12, [-2, 5, 11], [.3, 1.3, .3], 28, { sx: .13, sy: .1 }), K(15.2, [4.2, 3.7, 6.4], [.5, 1.25, .6], 28, { sy: .05, ap: .016, fz: 1 }),
   K(18.2, [-3.8, 4.6, 9.2], [.5, 1.25, .8], 30, { sx: -.13, sy: .07 }), K(21.6, [-2, 4.3, 9.2], [.5, 1.25, .9], 30, { sx: -.13, sy: .07 }), K(24.6, [.9, 2.9, 5.4], [.2, 1.25, 1.2], 30, { sy: .05, ap: .03, fz: 1.2 }),
   K(28.5, [-11, 8.8, 33], [.5, 3.5, 0], 27, { sx: .07, sy: -.015 }), K(32.2, [-5, 7.6, 33], [.5, 3.5, 0], 27, { sx: .07, sy: -.015 }),
-  K(36, [-1.5, 2.1, 3.7], [0, 1.72, -1], 46, { sy: .2, ap: .02, fz: .5 }), K(41.5, [.5, 1.9, 2.9], [.1, 1.75, -1], 54, { sy: .17, ap: .02, fz: .3 }),
+  K(36, [-1.5, 2.1, 3.7], [0, 1.72, -1], 46, { sy: .2, ap: .02, fz: .5 }), K(38.6, [.5, 1.9, 2.9], [.1, 1.75, -1], 54, { sy: .17, ap: .02, fz: .3 }), K(42.6, [.5, 1.9, 2.9], [.1, 1.75, -1], 54, { sy: .17, ap: .02, fz: .3 }),
   K(46, [-5, 8.8, 26], [.4, 2.4, 0], 23, { sx: .07, sy: .12 }), K(50, [-5.5, 8.6, 17], [.6, 1.9, 0], 30, { sx: -.23, sy: .05 }), K(56.5, [-4.6, 8.6, 17], [.6, 1.9, 0], 30, { sx: -.23, sy: .05 }), K(60.5, [-4, 7.8, 34], [.4, 1.4, 0], 23, { sy: .01 }), K(62, [-4, 7.8, 34], [.4, 1.4, 0], 23, { sy: .01 })
 ];
 
@@ -80,15 +83,15 @@ function build() {
   t.fromTo(s, { drop: 0, floor: 1 }, { drop: 1, duration: 2.6, ease: 'power2.in', immediateRender: false }, 5).to(s, { floor: 0, duration: 1.2 }, 5).to(s, { bed: 1, duration: 2.2, ease: 'power2.in' }, 5.6).to(s, { bed: 0, duration: 2.4, ease: 'power2.out' }, 24.6)
     .to(s, { drop: 0, duration: 2.6, ease: 'power2.out' }, 24.4).fromTo(s, { ex: 0 }, { ex: 1, duration: 3.2, ease: 'power2.inOut', immediateRender: false }, 24.6)
     .to(s, { ex: 0, duration: 2, ease: 'power2.inOut' }, 32.3).to(s, { drop: 1, duration: 2, ease: 'power2.in' }, 32.1).fromTo(s, { night: 0 }, { night: 1, duration: 1.6, immediateRender: false }, 33.4).to(s, { bed: 1, duration: 1.6 }, 33.2)
-    .to(s, { night: 0, duration: 1.4 }, 42.4).to(s, { bed: 0, duration: 1.6 }, 42.2).to(s, { drop: 0, duration: 2.4, ease: 'power3.out' }, 42.6).to(s, { floor: 1, duration: 1 }, 44)
+    .to(s, { night: 0, duration: 1.4 }, 43.1).to(s, { bed: 0, duration: 1.6 }, 43).to(s, { drop: 0, duration: 2.2, ease: 'power3.out' }, 43.3).to(s, { floor: 1, duration: 1 }, 44.6)
     .fromTo(s, { lid: 1 }, { lid: 0, duration: 2.8, ease: 'power2.inOut', immediateRender: false }, 57.6);
   if (P) t.to(s, { drop: 1, bed: 1, floor: 0, duration: 1.7, ease: 'power2.in' }, 47.6).to(s, { drop: 0, bed: 0, floor: 1, duration: 2, ease: 'power3.out' }, 56.6);
   const word = (sel, a, b, first) => { const el = $(sel), L = $$('b', el); t.set(el, { visibility: 'visible' }, first ? 0 : a); if (!first) t.fromTo(L, { yPercent: 108 }, { yPercent: 0, duration: 1, stagger: .1, ease: 'power3.out', immediateRender: false }, a); if (b < END) { t.to(L, { yPercent: -108, duration: .9, stagger: .07, ease: 'power3.in' }, b); t.set(el, { visibility: 'hidden' }, b + 1.8); } };
-  const h = hero(); word(h, 0, 4.4, true); word('.w-pins', 7.6, 14.2); word('.w-teeth', 16.7, 23); word('.w-turn', 43.2, 47);
+  const h = hero(); word(h, 0, 4.4, true); word('.w-pins', 7.6, 14.2); word('.w-teeth', 16.7, 23); word('.w-turn', 44, 47);
   const wt = $(h); t.set(wt, { visibility: 'visible' }, 58); t.fromTo($$('b', wt), { yPercent: 108 }, { yPercent: 0, duration: 1.2, stagger: .12, ease: 'power3.out', immediateRender: false }, 58.2);
   const panel = (sel, a, b, first) => { const el = $(sel), c = [...el.children].filter(x => x.id !== 'labels' && !x.classList.contains('do') || x.classList.contains('do')); const kids = [...el.children].filter(x => x.id !== 'labels');
     t.set(el, { visibility: 'visible' }, first ? 0 : a); if (!first) t.fromTo(kids, { y: 48, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .16, ease: 'power3.out', immediateRender: false }, a); if (b < END) { t.to(kids, { y: -40, opacity: 0, duration: .8, stagger: .06, ease: 'power2.in' }, b); t.set(el, { visibility: 'hidden' }, b + 1.05); } };
-  panel('.hero', 0, 2.4, true); panel('.pins', 8.4, 12.2); panel('.teeth', 17.4, 21.6); panel('.parts', 26.2, 31.4); panel('.night', 35.6, 41); panel('.turn', 44.2, 47.2); panel('.make', 49.4, 56.2); panel('.end', 59.4, END);
+  panel('.hero', 0, 2.4, true); panel('.pins', 8.4, 12.2); panel('.teeth', 17.4, 21.6); panel('.parts', 26.2, 31.4); panel('.night', 34.8, 37.4); panel('.harbor', 40.2, 42.9); panel('.turn', 44.9, 47.3); panel('.make', 49.4, 56.2); panel('.end', 59.4, END);
   t.fromTo(LI, { opacity: 0 }, { opacity: 1, duration: .5, stagger: .22, immediateRender: false }, 27.2).fromTo($$('#labels i'), { scaleX: 0 }, { scaleX: 1, duration: .7, stagger: .22, ease: 'power2.out', immediateRender: false }, 27.2).to(LI, { opacity: 0, duration: .5 }, 31.3);
   t.set({}, {}, END); t.time(.001).time(was || 0);
 }
@@ -96,7 +99,7 @@ function build() {
 /* ---------- notes ---------- */
 function strike(step, dir, delay, vel) {
   const st = ((step % STEPS) + STEPS) % STEPS, hit = tune.bySteps[st]; if (!hit.length) return;
-  hit.forEach(({ t, i }, k) => { pluck(t, vel, delay + k * .012); stage.pluck(t, i, vel); }); bump(hit.map(h => h.t), vel); ROLL.hit = performance.now();
+  hit.forEach(({ t, i }, k) => { pluck(t, vel, delay + k * .012); stage.pluck(t, i, vel); }); film.flash = Math.min(1, film.flash + .5 * vel); bump(hit.map(h => h.t), vel); ROLL.hit = performance.now();
 }
 function bump(ts, vel = 1) { if (calm) return; for (const n in words) for (const w of words[n]) { if (w.el.offsetParent !== null && getComputedStyle(w.el).visibility === 'visible') ts.forEach(t => w.hit(Math.floor(t / 20 * w.lt.length), vel)); } }
 function advance(to) {
@@ -165,7 +168,7 @@ let lt = -1; addEventListener('pointermove', e => {
   stage.ptr.x = e.pointerType === 'mouse' && !calm ? e.clientX / innerWidth * 2 - 1 : 0; stage.ptr.y = e.pointerType === 'mouse' && !calm ? -(e.clientY / innerHeight * 2 - 1) : 0; strum(e);
 }, { passive: true });
 addEventListener('pointerdown', e => { lt = -1; if (strumming() && !e.target.closest('button')) { if (stage.toothAt(e.clientX, e.clientY) >= 0) wake().then(() => strum(e)); } }); ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => lt = -1));
-const strumming = () => stage.n?.CombBase && (tu > 15.5 && tu < 24.2 || tu > 35 && tu < 42);
+const strumming = () => stage.n?.CombBase && (tu > 15.5 && tu < 24.2 || tu > 35 && tu < 38);
 function strum(e) { if (!strumming()) { lt = -1; return; } const t = stage.toothAt(e.clientX, e.clientY); document.body.style.cursor = t >= 0 ? 'grab' : ''; if (t >= 0 && t !== lt) { if (lt >= 0) for (let k = lt; k !== t; k += Math.sign(t - lt)) one(k + Math.sign(t - lt)); else one(t); } lt = t; }
 const one = t => { pluck(t, .75); stage.pluck(t, -1, .9); bump([t], .7); };
 
@@ -173,14 +176,15 @@ const one = t => { pluck(t, .75); stage.pluck(t, -1, .9); bump([t], .7); };
 let lastT = 0, slow = 0, frames = 0, dprNow = 1, w0 = 0, h0 = 0;
 function size(force) {
   const w = innerWidth, h = Math.round($('#gl').getBoundingClientRect().height) || innerHeight; if (!force && w === w0 && Math.abs(h - h0) < 2) return; w0 = w; h0 = h;
-  dprNow = Math.min(devicePixelRatio || 1, stage.low ? 2 : 1.75); stage.resize(w, h, dprNow); stage.low = coarse || Math.min(w, h) < 600; document.body.classList.toggle('one', one1()); for (const n in words) words[n].forEach(x => x.resize()); build(); fk = '';
+  dprNow = Math.min(devicePixelRatio || 1, stage.low ? 2 : 1.75); stage.resize(w, h, dprNow); stage.low = coarse || Math.min(w, h) < 600; document.body.classList.toggle('one', one1()); film.resize(w, h); if (film.state !== 'idle') film.load(port()); for (const n in words) words[n].forEach(x => x.resize()); build(); fk = '';
 }
 function frame(now, dt) {
   if (dirty && tu < 48.9) relabel(); tl.time(tu); field(tu); target = Math.min(48, tu);
   if (motor) { motor.p += dt / .34; advance(motor.p); playhead(((Math.floor(pos) % 12) + 12) % 12); if (tu < 49 || tu > 57.4) run(false); }
   else if (hold !== null) { if (tu < 49 || tu > 57.4) { hold = null; pos = target; } }
   else advance(Math.abs(target - pos) < .002 ? target : pos + (target - pos) * (1 - Math.exp(-dt * (calm ? 60 : 16))));
-  stage.pose(pos, dt, now); if (tu > 25 && tu < 32.5) { stage.render(dt); labels(1); } else stage.render(dt); for (const n in words) words[n].forEach(x => x.tick(dt)); roll();
+  document.body.classList.toggle('composing', tu > 48.6 && tu < 57.5); stage.pose(pos, dt, now); if (tu > 14 && tu < 56) film.load(port()); const covered = film.draw(tu, dt, hole);
+  if (!covered) stage.render(dt); if (tu > 25 && tu < 32.5) labels(1); for (const n in words) words[n].forEach(x => x.tick(dt)); roll();
 }
 function loop(now) {
   const dt = Math.min(.1, (now - lastT) / 1000) || .016; lastT = now; lenis?.raf(now); tu = Math.max(0, Math.min(END, scrollY / maxY() * END)); frame(now / 1000, dt);
@@ -193,7 +197,7 @@ async function start() {
   await ok; for (const n in words) words[n].forEach(x => x.measure());
   PRE.forEach(k => mine.add(k)); paint(); scrollTo(0, 0); size(true); addEventListener('resize', () => size());
   if (!calm && !test) { lenis = new Lenis({ lerp: .085, wheelMultiplier: .9 }); }
-  if (test) { stage.s.lid = 1; $('#load').remove(); window.__o = { seek(u, d = .016) { tu = u; pos = target = Math.min(48, u); for (let i = 0; i < stage.lit.length && i < tune.pins.length; i++) stage.lit[i] = tune.pins[i][0] <= pos ? 1 : 0; tl.time(u); fk = ''; frame(3, d); }, stage, words, tune, get pos() { return pos; }, get motor() { return motor; }, get auto() { return auto; } }; window.__o.seek(0); return; }
+  if (test) { stage.s.lid = 1; $('#load').remove(); window.__o = { film, seek(u, d = .016) { tu = u; pos = target = Math.min(48, u); for (let i = 0; i < stage.lit.length && i < tune.pins.length; i++) stage.lit[i] = tune.pins[i][0] <= pos ? 1 : 0; tl.time(u); fk = ''; frame(3, d); }, stage, words, tune, get pos() { return pos; }, get motor() { return motor; }, get auto() { return auto; } }; window.__o.seek(0); return; }
   frame(0, .016); lastT = performance.now(); requestAnimationFrame(loop);
   const s = stage.s; if (calm) { s.lid = 1; $('#load').remove(); return; }
   const hw = hero();

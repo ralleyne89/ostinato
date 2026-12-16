@@ -8,6 +8,9 @@ A music box you play by scrolling. The page is one turn of a pinned cylinder: 48
 
 `site/src/model.js` is generated from `site/src/box.glb` and `site/src/ao.webp`.
 
+- `film/` holds the Higgsfield harbour clip; `pack.py` turns it into `site/public/film-*.js`.
+- `filmshots.py` and `glow.py` test the film cut and the glow.
+
 ## Library sources
 | MotionSites design | What was taken | What changed |
 |---|---|---|
