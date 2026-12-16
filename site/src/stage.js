@@ -40,7 +40,7 @@ export class Stage {
         if(ap>.001){float zc=z(v),cc=coc(zc);vec4 s=o;float w=1.;float R=r.y*.022;
           for(int i=1;i<40;i++){if(i>=N)break;float k=float(i);float a=k*2.39996,q=sqrt(k/float(N))*R;vec2 p=v+vec2(cos(a),sin(a))*q/r;float zs=z(p),cs=coc(zs);if(zs>zc)cs=min(cs,cc*1.5);float m=smoothstep(q-1.5,q+1.5,cs);s+=texture2D(c,p)*m;w+=m;}
           o=s/w;}
-        vec3 x=neutral(max(o.rgb,0.));x=mix(12.92*x,1.055*pow(max(x,1e-5),vec3(1./2.4))-.055,step(.0031308,x));gl_FragColor=vec4(x,clamp(max(o.a,0.),0.,1.));}` }));
+        vec3 x=neutral(max(o.rgb,0.));x=mix(12.92*x,1.055*pow(max(x,1e-5),vec3(1./2.4))-.055,step(.0031308,x));/* premultiplied output: light added over clear pixels needs its own alpha, or real compositors clip it */ float al=clamp(o.a,0.,1.);al=max(al,clamp(max(x.r,max(x.g,x.b)),0.,1.));gl_FragColor=vec4(min(x,vec3(al)),al);}` }));
     this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
   }
   async load(base, onp) {
